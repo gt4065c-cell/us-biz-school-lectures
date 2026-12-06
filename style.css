@@ -126,5 +126,6 @@ input:focus, select:focus, .chips button:focus-visible, .card:focus-visible { ou
 .g-url { width: 100%; font-size: 14px; background: #f6f5f2; }
 .g-steps { margin: 0 0 12px; padding-left: 1.3em; font-size: .92rem; }
 .g-steps li { margin: 4px 0; }
+.g-note { margin: 0 0 10px; font-size: .82rem; color: #92400e; background: #fffbeb; border-radius: 8px; padding: 7px 10px; }
 .g-tip { margin: 0 0 14px; font-size: .84rem; color: var(--muted); }
 .g-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }

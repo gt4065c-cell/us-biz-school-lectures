@@ -165,24 +165,34 @@ function currentVideo(c) {
   return { id: c.video || c.thumb, title: '' };
 }
 
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 방법으로 */ }
+// 즉시(동기) 복사: 페이지에 포커스가 있는 지금 이 순간에 끝남
+function copyNow(text) {
   try {
     const ta = document.createElement('textarea');
-    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
     const ok = document.execCommand('copy');
     ta.remove();
     return ok;
   } catch { return false; }
 }
 
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 방법으로 */ }
+  return copyNow(text);
+}
+
+// 1단계: 버튼을 누르면 이 화면에서 바로 링크를 복사하고 안내 창을 띄움
+// (새 탭을 먼저 열면 이 페이지가 포커스를 잃어 일부 브라우저가 복사를 막기 때문)
 function sendToNotebookLM(c) {
   const v = currentVideo(c);
   const url = `https://www.youtube.com/watch?v=${v.id}`;
-  // 팝업 차단을 피하려면 버튼을 누른 그 순간에 새 탭을 열어야 함
-  window.open(NOTEBOOKLM_URL, '_blank', 'noopener');
-  copyText(url).then((ok) => showNlmGuide(c, v, url, ok));
+  const copiedNow = copyNow(url);
+  const copiedApi = navigator.clipboard && navigator.clipboard.writeText
+    ? navigator.clipboard.writeText(url).then(() => true, () => false)
+    : Promise.resolve(false);
+  copiedApi.then((ok) => showNlmGuide(c, v, url, copiedNow || ok));
 }
 
 function showNlmGuide(c, v, url, copied) {
@@ -193,22 +203,23 @@ function showNlmGuide(c, v, url, copied) {
   d.innerHTML = `
     <form method="dialog">
       <h3>✨ Gemini 노트북으로 보내기</h3>
-      <p class="g-status ${copied ? 'ok' : 'warn'}">${copied ? '✅ 유튜브 링크를 복사했어요. Gemini 노트북이 새 탭에 열렸습니다.' : '⚠️ 자동 복사가 막혔어요. 아래 링크를 길게 눌러(또는 선택해) 복사해 주세요.'}</p>
+      <p class="g-status ${copied ? 'ok' : 'warn'}">${copied ? '✅ 이 영상의 유튜브 링크를 복사했어요.' : '⚠️ 브라우저가 자동 복사를 막았어요. 아래 링크를 길게 눌러(또는 선택해) 복사해 주세요.'}</p>
       <div class="g-video">
         <small>보낼 영상${c.list ? ' (지금 보고 있는 회차)' : ''}</small>
         ${v.title ? `<b>${esc(v.title)}</b>` : ''}
         <input class="g-url" value="${esc(url)}" readonly aria-label="유튜브 링크">
       </div>
       <ol class="g-steps">
-        <li>Gemini 노트북 탭에서 <b>새 노트북 만들기</b> (또는 기존 노트북 열기)</li>
-        <li><b>소스 추가</b> → <b>YouTube</b> 선택</li>
+        <li>아래 <b>Gemini 노트북 열기</b>를 누르세요 (새 탭)</li>
+        <li><b>새 노트북 만들기</b> (또는 기존 노트북 열기) → <b>소스 추가</b> → <b>YouTube</b></li>
         <li>입력칸에 <b>Ctrl+V</b> (휴대폰은 길게 눌러 붙여넣기) → <b>삽입</b></li>
       </ol>
+      <p class="g-note">링크는 자동으로 입력되지 않아요. Gemini 노트북이 다른 사이트의 자동 입력을 허용하지 않아서, 3번에서 직접 붙여넣어야 합니다.</p>
       <p class="g-tip">💡 소스가 들어가면 요약, 학습 가이드, 퀴즈, 오디오 개요(팟캐스트), 마인드맵 같은 새 학습 자료를 만들 수 있어요.${c.list ? ' 다른 회차도 넣으려면 영상에서 그 회차를 재생한 뒤 다시 누르세요.' : ''}</p>
       <div class="g-actions">
+        <button class="btn" value="close">닫기</button>
         <button type="button" class="btn" id="g-copy">링크 다시 복사</button>
-        <a class="btn" href="${NOTEBOOKLM_URL}" target="_blank" rel="noopener">Gemini 노트북 다시 열기 ↗</a>
-        <button class="btn nlm" value="close">닫기</button>
+        <a class="btn nlm" id="g-open" href="${NOTEBOOKLM_URL}" target="_blank" rel="noopener">Gemini 노트북 열기 ↗</a>
       </div>
     </form>`;
   document.body.appendChild(d);
@@ -217,9 +228,12 @@ function showNlmGuide(c, v, url, copied) {
     e.target.textContent = ok ? '✅ 복사했어요' : '복사 실패 — 링크를 직접 선택해 주세요';
   };
   d.querySelector('.g-url').onclick = (e) => e.target.select();
+  // 2단계: 열기 직전에 한 번 더 복사 (안내를 읽는 사이 다른 걸 복사했을 수도 있으니)
+  d.querySelector('#g-open').addEventListener('click', () => { copyNow(url); });
   d.addEventListener('close', () => d.remove());
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   d.showModal();
+  d.querySelector('#g-open').focus();
 }
 
 function render() {
