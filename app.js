@@ -13,9 +13,11 @@ const schoolLabel = (k) => (SCHOOLS.find((s) => s.key === k) || { label: k }).la
 const topicOf = (k) => TOPICS.find((t) => t.key === k) || { icon: '📺', label: k };
 const compact = (n) => new Intl.NumberFormat('ko', { notation: 'compact', maximumFractionDigits: 1 }).format(n || 0);
 const thumb = (c) => `https://i.ytimg.com/vi/${encodeURIComponent(c.thumb || c.video)}/mqdefault.jpg`;
+// enablejsapi: 지금 재생 중인 회차를 알아내려고 유튜브 플레이어 API를 켭니다
+const apiParams = () => `enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
 const embed = (c) => (c.list
-  ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(c.list)}`
-  : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.video)}`);
+  ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(c.list)}&${apiParams()}`
+  : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(c.video)}?${apiParams()}`);
 const ytUrl = (c) => (c.list
   ? `https://www.youtube.com/playlist?list=${encodeURIComponent(c.list)}`
   : `https://www.youtube.com/watch?v=${encodeURIComponent(c.video)}`);
@@ -102,18 +104,122 @@ function coursePage(id) {
         <span class="outside-msg"><b>▶ 유튜브에서 보기</b><small>이 강의는 학교에서 다른 사이트 재생을 막아 두어 유튜브에서 열립니다.</small></span>
       </a>` : `
       <div class="player">
-        <iframe src="${esc(embed(c))}" title="${esc(c.title)}"
+        <iframe id="yt-frame" src="${esc(embed(c))}" title="${esc(c.title)}"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
       </div>`}
       <span class="tags"><span class="school s-${esc(c.school)}">${esc(schoolLabel(c.school))}</span><span class="topic">${tp.icon} ${esc(tp.label)}</span></span>
       <h2>${esc(c.title)}</h2>
-      <p class="muted">${esc(c.channel)} · ${meta(c)} · <a href="${esc(ytUrl(c))}" target="_blank" rel="noopener">유튜브에서 보기 ↗</a></p>
+      <p class="muted">${esc(c.channel)} · ${meta(c)}</p>
+      <div class="actions">
+        <a class="btn" href="${esc(ytUrl(c))}" target="_blank" rel="noopener">▶ 유튜브에서 보기 ↗</a>
+        <button type="button" class="btn nlm" id="to-nlm">✨ Gemini 노트북으로 보내기</button>
+      </div>
       ${c.list && !c.noEmbed ? '<p class="tip">▶ 강의 전체가 순서대로 이어서 재생됩니다. 영상 오른쪽 위 목록 버튼으로 원하는 회차를 고를 수 있어요.</p>' : ''}
       <div class="note"><b>💡 수업 설계 포인트</b><p>${esc(c.note)}</p></div>
     </section>
     ${more.length ? `<h3 class="sec">함께 보면 좋은 강의</h3><div class="grid">${more.map(card).join('')}</div>` : ''}`;
   window.scrollTo(0, 0);
+  player = null;
+  if (!c.noEmbed) connectPlayer();
+  $('#to-nlm').onclick = () => sendToNotebookLM(c);
+}
+
+// ───────────── Gemini 노트북(옛 이름 NotebookLM)으로 보내기 ─────────────
+// Gemini 노트북에는 다른 사이트가 소스를 자동으로 넣어 주는 공식 방법이 없습니다.
+// 그래서 (1) 지금 보는 회차의 유튜브 링크를 복사하고 (2) Gemini 노트북을 새 탭으로 연 뒤
+// (3) 붙여넣기 안내를 보여 줍니다. 학생은 Ctrl+V 만 하면 됩니다.
+
+const NOTEBOOKLM_URL = 'https://notebook.google.com/';
+let player = null;
+
+// 유튜브 플레이어 API를 한 번만 불러와서 화면의 iframe에 연결
+let ytApi = null;
+function loadYtApi() {
+  if (!ytApi) {
+    ytApi = new Promise((resolve) => {
+      if (window.YT && window.YT.Player) { resolve(window.YT); return; }
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(window.YT); };
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    });
+  }
+  return ytApi;
+}
+async function connectPlayer() {
+  try {
+    const YT = await loadYtApi();
+    const el = $('#yt-frame');
+    if (el) player = new YT.Player(el);
+  } catch (e) { console.warn('YouTube API', e); }
+}
+
+// 지금 재생 중인 회차 (플레이어를 못 읽으면 첫 강의)
+function currentVideo(c) {
+  try {
+    const d = player && player.getVideoData && player.getVideoData();
+    if (d && d.video_id) return { id: d.video_id, title: d.title || '' };
+  } catch { /* 플레이어 준비 전 */ }
+  return { id: c.video || c.thumb, title: '' };
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 방법으로 */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+
+function sendToNotebookLM(c) {
+  const v = currentVideo(c);
+  const url = `https://www.youtube.com/watch?v=${v.id}`;
+  // 팝업 차단을 피하려면 버튼을 누른 그 순간에 새 탭을 열어야 함
+  window.open(NOTEBOOKLM_URL, '_blank', 'noopener');
+  copyText(url).then((ok) => showNlmGuide(c, v, url, ok));
+}
+
+function showNlmGuide(c, v, url, copied) {
+  $('#nlm-guide')?.remove();
+  const d = document.createElement('dialog');
+  d.id = 'nlm-guide';
+  d.className = 'guide';
+  d.innerHTML = `
+    <form method="dialog">
+      <h3>✨ Gemini 노트북으로 보내기</h3>
+      <p class="g-status ${copied ? 'ok' : 'warn'}">${copied ? '✅ 유튜브 링크를 복사했어요. Gemini 노트북이 새 탭에 열렸습니다.' : '⚠️ 자동 복사가 막혔어요. 아래 링크를 길게 눌러(또는 선택해) 복사해 주세요.'}</p>
+      <div class="g-video">
+        <small>보낼 영상${c.list ? ' (지금 보고 있는 회차)' : ''}</small>
+        ${v.title ? `<b>${esc(v.title)}</b>` : ''}
+        <input class="g-url" value="${esc(url)}" readonly aria-label="유튜브 링크">
+      </div>
+      <ol class="g-steps">
+        <li>Gemini 노트북 탭에서 <b>새 노트북 만들기</b> (또는 기존 노트북 열기)</li>
+        <li><b>소스 추가</b> → <b>YouTube</b> 선택</li>
+        <li>입력칸에 <b>Ctrl+V</b> (휴대폰은 길게 눌러 붙여넣기) → <b>삽입</b></li>
+      </ol>
+      <p class="g-tip">💡 소스가 들어가면 요약, 학습 가이드, 퀴즈, 오디오 개요(팟캐스트), 마인드맵 같은 새 학습 자료를 만들 수 있어요.${c.list ? ' 다른 회차도 넣으려면 영상에서 그 회차를 재생한 뒤 다시 누르세요.' : ''}</p>
+      <div class="g-actions">
+        <button type="button" class="btn" id="g-copy">링크 다시 복사</button>
+        <a class="btn" href="${NOTEBOOKLM_URL}" target="_blank" rel="noopener">Gemini 노트북 다시 열기 ↗</a>
+        <button class="btn nlm" value="close">닫기</button>
+      </div>
+    </form>`;
+  document.body.appendChild(d);
+  d.querySelector('#g-copy').onclick = async (e) => {
+    const ok = await copyText(url);
+    e.target.textContent = ok ? '✅ 복사했어요' : '복사 실패 — 링크를 직접 선택해 주세요';
+  };
+  d.querySelector('.g-url').onclick = (e) => e.target.select();
+  d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  d.showModal();
 }
 
 function render() {

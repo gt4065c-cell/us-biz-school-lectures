@@ -99,3 +99,32 @@ input:focus, select:focus, .chips button:focus-visible, .card:focus-visible { ou
 .outside-msg small { font-size: .84rem; opacity: .95; max-width: 30em; }
 .player.outside:hover .outside-msg b { background: #b91c1c; }
 .badge.yt { left: 6px; right: auto; background: #dc2626; }
+
+/* 버튼 줄: 유튜브에서 보기 · Gemini 노트북으로 보내기 */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
+  border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 10px;
+  padding: 8px 14px; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.btn:hover { border-color: #c9c2b8; }
+.btn.nlm { background: linear-gradient(135deg, #4f46e5, #0ea5e9); border-color: transparent; color: #fff; }
+.btn.nlm:hover { filter: brightness(1.06); }
+.btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+
+/* Gemini 노트북 안내 창 */
+.guide { border: 0; border-radius: 16px; padding: 0; width: min(480px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(0, 0, 0, .25); color: var(--text); }
+.guide::backdrop { background: rgba(28, 25, 23, .45); }
+.guide form { padding: 20px; }
+.guide h3 { margin: 0 0 10px; font-size: 1.1rem; }
+.g-status { margin: 0 0 12px; border-radius: 10px; padding: 9px 12px; font-size: .9rem; }
+.g-status.ok { background: #ecfdf5; color: #065f46; }
+.g-status.warn { background: #fffbeb; color: #92400e; }
+.g-video { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.g-video small { color: var(--muted); font-size: .78rem; }
+.g-video b { font-size: .92rem; line-height: 1.35; }
+.g-url { width: 100%; font-size: 14px; background: #f6f5f2; }
+.g-steps { margin: 0 0 12px; padding-left: 1.3em; font-size: .92rem; }
+.g-steps li { margin: 4px 0; }
+.g-tip { margin: 0 0 14px; font-size: .84rem; color: var(--muted); }
+.g-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
