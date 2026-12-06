@@ -90,3 +90,12 @@ input:focus, select:focus, .chips button:focus-visible, .card:focus-visible { ou
   .filters { grid-template-columns: 1fr; }
   .panel { padding: 10px; }
 }
+
+/* 다른 사이트 재생이 막힌 강의: 유튜브로 바로 가는 화면 */
+.player.outside { display: block; color: #fff; }
+.player.outside img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.45); }
+.outside-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
+.outside-msg b { background: #dc2626; border-radius: 99px; padding: 10px 20px; font-size: 1rem; }
+.outside-msg small { font-size: .84rem; opacity: .95; max-width: 30em; }
+.player.outside:hover .outside-msg b { background: #b91c1c; }
+.badge.yt { left: 6px; right: auto; background: #dc2626; }

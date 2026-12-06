@@ -10,6 +10,7 @@
 //   count   : 강의 수, views: 강의 조회수 합계 (UPDATED 날짜 기준, 자동으로 바뀌지 않음)
 //   term    : 학기, year: 정렬용 연도
 //   note    : 수업 설계에 참고할 점
+//   noEmbed : true 면 학교가 다른 사이트 재생을 막아 둔 강의 → 유튜브로 바로 가는 버튼을 보여 줌
 
 export const UPDATED = '2026-12-05';
 
@@ -29,7 +30,7 @@ export const TOPICS = [
 export const COURSES = [
   {
     id: 'PLoROMvodv4rOAe_DtQYOCKy6_x3irEYV1', list: 'PLoROMvodv4rOAe_DtQYOCKy6_x3irEYV1', thumb: 'LNSvp-9b-J0',
-    school: 'stanford', topic: 'ai', title: 'MS&E 435 Economics of the AI Supercycle', channel: 'Stanford Online',
+    school: 'stanford', topic: 'ai', title: 'MS&E 435 Economics of the AI Supercycle', channel: 'Stanford Online', noEmbed: true,
     term: 'Spring 2026', year: 2026.3, count: 9, views: 952000,
     note: '생성형 AI의 경제학, GPU 경제 등 AI 산업을 경제 관점에서 다룹니다. AI 비즈니스 전략 수업의 큰 그림(산업·시장 구조) 단원을 짤 때 참고하기 좋습니다.',
   },

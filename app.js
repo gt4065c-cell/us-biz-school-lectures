@@ -31,7 +31,7 @@ function card(c) {
   const tp = topicOf(c.topic);
   return `
     <a class="card" href="#/c/${esc(c.id)}">
-      <span class="thumb"><img src="${thumb(c)}" alt="" loading="lazy" width="320" height="180">${c.list ? `<span class="badge">▶ 강의 ${c.count}개</span>` : ''}</span>
+      <span class="thumb"><img src="${thumb(c)}" alt="" loading="lazy" width="320" height="180">${c.list ? `<span class="badge">▶ 강의 ${c.count}개</span>` : ''}${c.noEmbed ? '<span class="badge yt">유튜브에서 재생</span>' : ''}</span>
       <span class="info">
         <span class="tags"><span class="school s-${esc(c.school)}">${esc(schoolLabel(c.school))}</span><span class="topic">${tp.icon} ${esc(tp.label)}</span></span>
         <b>${esc(c.title)}</b>
@@ -96,15 +96,20 @@ function coursePage(id) {
   main.innerHTML = `
     <a href="#/" class="back">← 강의 목록</a>
     <section class="panel">
+      ${c.noEmbed ? `
+      <a class="player outside" href="${esc(ytUrl(c))}" target="_blank" rel="noopener">
+        <img src="${thumb(c)}" alt="">
+        <span class="outside-msg"><b>▶ 유튜브에서 보기</b><small>이 강의는 학교에서 다른 사이트 재생을 막아 두어 유튜브에서 열립니다.</small></span>
+      </a>` : `
       <div class="player">
         <iframe src="${esc(embed(c))}" title="${esc(c.title)}"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-      </div>
+      </div>`}
       <span class="tags"><span class="school s-${esc(c.school)}">${esc(schoolLabel(c.school))}</span><span class="topic">${tp.icon} ${esc(tp.label)}</span></span>
       <h2>${esc(c.title)}</h2>
       <p class="muted">${esc(c.channel)} · ${meta(c)} · <a href="${esc(ytUrl(c))}" target="_blank" rel="noopener">유튜브에서 보기 ↗</a></p>
-      ${c.list ? '<p class="tip">▶ 강의 전체가 순서대로 이어서 재생됩니다. 영상 오른쪽 위 목록 버튼으로 원하는 회차를 고를 수 있어요.</p>' : ''}
+      ${c.list && !c.noEmbed ? '<p class="tip">▶ 강의 전체가 순서대로 이어서 재생됩니다. 영상 오른쪽 위 목록 버튼으로 원하는 회차를 고를 수 있어요.</p>' : ''}
       <div class="note"><b>💡 수업 설계 포인트</b><p>${esc(c.note)}</p></div>
     </section>
     ${more.length ? `<h3 class="sec">함께 보면 좋은 강의</h3><div class="grid">${more.map(card).join('')}</div>` : ''}`;
